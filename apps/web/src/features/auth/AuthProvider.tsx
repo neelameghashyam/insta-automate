@@ -2,7 +2,6 @@ import * as React from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, onUnauthorized, setCsrfToken } from "@/lib/api";
 import { qk } from "@/lib/queryClient";
-import { LoginPage } from "./LoginPage";
 import { Spinner } from "@/components/common";
 
 interface Me {
@@ -17,6 +16,9 @@ export function useAuth() {
   if (!ctx) throw new Error("useAuth outside AuthProvider");
   return ctx;
 }
+
+// The login form (and its form/validation libraries) is only downloaded when signed out.
+const LoginPage = React.lazy(() => import("./LoginPage").then((m) => ({ default: m.LoginPage })));
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
@@ -61,12 +63,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
   if (!me.data) {
     return (
-      <LoginPage
-        onLoggedIn={(m) => {
-          setCsrfToken(m.csrfToken);
-          qc.setQueryData(qk.me, m);
-        }}
-      />
+      <React.Suspense fallback={null}>
+        <LoginPage
+          onLoggedIn={(m) => {
+            setCsrfToken(m.csrfToken);
+            qc.setQueryData(qk.me, m);
+          }}
+        />
+      </React.Suspense>
     );
   }
   return <AuthContext.Provider value={{ me: me.data, logout }}>{children}</AuthContext.Provider>;
