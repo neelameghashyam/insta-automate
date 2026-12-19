@@ -11,6 +11,9 @@ TOKEN_ENCRYPTION_KEY=REPLACE_WITH_BASE64_32_BYTES
 OWNER_EMAIL=you@example.com
 # npm run hash-password
 OWNER_PASSWORD_HASH=pbkdf2$sha256$100000$REPLACE$REPLACE
-# Local overrides of wrangler.jsonc vars
-APP_ORIGIN=http://localhost:8787
+# Local overrides of wrangler.jsonc vars.
+# APP_ORIGIN must equal the address in your browser bar:
+#   http://localhost:5173 when using `npm run dev:web` (Vite), or
+#   http://localhost:8787 when opening the Worker directly after `npm run build`.
+APP_ORIGIN=http://localhost:5173
 R2_PUBLIC_BASE_URL=https://media.example.com
