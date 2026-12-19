@@ -44,11 +44,11 @@ Browser ──PUT (presigned)──► R2 bucket "reels"  ◄──GET── Met
 |---|---|---|---|
 | Workers Free | 100k requests/day; **10 ms CPU/invocation**; 50 subrequests/invocation; cron triggers (5 per account?) | 1,440 cron runs/day + light API traffic | OK. Watch CPU |
 | R2 | 10 GB-month storage, 1M Class A, 10M Class B per month, **free egress** | ~100 videos + thumbnails | **Depends on file sizes.** ~$0.015/GB-month above that |
-| Neon Free | ~0.5 GB storage per project, limited compute hours, scale-to-zero | Tiny dataset. A 1/minute cron keeps compute waking, so check the compute-hour budget | **Verify** whether minute-level wakes fit. Fallback: return early when there's no due work (see §6.1) |
+| Neon Free | **1 GB storage, 100 CU-hours/month**, scale-to-zero after 5 min (verified) | Tiny dataset. A 1/minute cron keeps compute waking, so check the compute-hour budget | **Verify** whether minute-level wakes fit. Fallback: return early when there's no due work (see §6.1) |
 | Instagram API | Free. Publishing limit about 100 API posts per rolling 24 h (verify) | 1/day | OK |
 | Domain | — | Needed for the R2 custom domain | ~$10/year unless already owned |
 
-**Neon compute mitigation:** an every-minute DB query stops Neon from scaling to zero, which could use up free compute hours. Mitigation: keep a small **"next due at" cache in Workers KV** (free tier), or check `application_settings` cheaply. Better: the Worker keeps `next_due_at_utc` in KV, updated whenever the schedule changes. The cron only opens a DB connection when `now >= next_due_at - 1 min`, when a job is in flight, or once an hour for housekeeping. Decide in Phase 1 after checking Neon's limits.
+**Neon compute mitigation:** an every-minute DB query stops Neon from scaling to zero, which could use up free compute hours. Mitigation: keep a small **"next due at" cache in Workers KV** (free tier), or check `application_settings` cheaply. Better: the Worker keeps `next_due_at_utc` in KV, updated whenever the schedule changes. The cron only opens a DB connection when `now >= next_due_at - 1 min`, when a job is in flight, or once an hour for housekeeping. **DECIDED (Phase 1): KV gate is mandatory.** A Postgres wake every minute ≈ 182 CU-h/month, which is over the 100 CU-h free limit.
 
 ## 4. Auth and security model
 
