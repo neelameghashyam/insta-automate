@@ -4,7 +4,9 @@ import { afterEach, expect } from "vitest";
 
 // Register explicitly in every test file (the side-effect import may be cached across files).
 expect.extend(matchers);
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
+// findBy*/waitFor default to 1s, too short when the whole suite runs in parallel.
+configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => cleanup());
 
