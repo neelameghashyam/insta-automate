@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createHarness, json, type Harness } from "./helpers";
+import { createHarness, json, uploadVideo, type Harness } from "./helpers";
 import { objectKeysFor } from "../src/r2/storage";
 
 let h: Harness;
@@ -12,21 +12,6 @@ afterEach(async () => {
 });
 
 const MB = 1024 * 1024;
-
-/** Run the full init → (browser PUT) → complete flow. */
-export async function uploadVideo(h: Harness, filename = "reel_001.mp4", size = 5 * MB) {
-  const init = await json(await h.call("POST", "/api/uploads/init", { filename, size, contentType: "video/mp4" }));
-  h.storage.put(init.objectKey, size);
-  h.storage.put(init.objectKey.replace(/\.mp4$/, ".jpg"), 1000, "image/jpeg");
-  const done = await h.call("POST", `/api/uploads/${init.videoId}/complete`, {
-    durationMs: 30_000,
-    width: 1080,
-    height: 1920,
-    hasThumbnail: true,
-  });
-  expect(done.status).toBe(200);
-  return json(done);
-}
 
 describe("upload URL generation", () => {
   it("issues a presigned PUT under a sanitized, non-user-controlled key", async () => {
