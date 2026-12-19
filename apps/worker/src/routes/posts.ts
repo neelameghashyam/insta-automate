@@ -27,6 +27,7 @@ import type { Queryable } from "../db/types";
 import { getPost, iso, POST_SELECT, toPostDto, transitionPost, type PostRowWithVideo } from "../repos/posts";
 import { logEvent } from "../repos/logs";
 import { refreshNextWake } from "../publishing/gate";
+import { runTick } from "../publishing/scheduler";
 
 const EDITABLE = [...EDITABLE_POST_STATUSES] as PostStatus[];
 
@@ -286,6 +287,31 @@ export const postRoutes = new Hono<AppEnv>()
     if (!r) throw conflict("This Reel changed. Refresh and try again.");
     await refreshNextWake(d.db, d.kv);
     return c.json(toPostDto((await getPost(d.db, post.id))!));
+  })
+
+  /**
+   * Publish one Reel right now through the normal scheduler pipeline (used for the first real test
+   * publication). Requires typing PUBLISH. Instagram processing takes a minute or more, so the
+   * cron finishes the job on later ticks.
+   */
+  .post("/:id/publish-now", async (c) => {
+    const d = deps(c);
+    parse(z.object({ confirm: z.literal("PUBLISH", { error: "Type PUBLISH to confirm." }) }), await readJson(c));
+    const post = await mustGetPost(d.db, c.req.param("id"));
+    if (!isEditable(post.status)) throw conflict(`A ${post.status.toLowerCase()} Reel cannot be published now.`);
+    const r = await transitionPost(d.db, {
+      postId: post.id,
+      from: post.status,
+      to: "SCHEDULED",
+      patch: { scheduled_at_utc: d.now(), next_check_at: null },
+      actor: "user",
+      eventType: "PUBLISH_NOW",
+      message: "Publish-now requested by the owner.",
+    });
+    if (!r) throw conflict("This Reel changed. Refresh and try again.");
+    await refreshNextWake(d.db, d.kv);
+    const tick = await runTick(d, { force: true });
+    return c.json({ post: toPostDto((await getPost(d.db, post.id))!), tick });
   })
 
   /** Owner confirms an ambiguous attempt actually went live on Instagram. */
