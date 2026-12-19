@@ -75,5 +75,4 @@ packages/shared   Types, Zod schemas, state machine, timezone + schedule generat
 apps/worker       Cloudflare Worker: API, auth, R2, Instagram client, scheduler, migrations, tests
 apps/web          React + Vite + Tailwind app and its tests
 docs/             Guides (this list)
-plan/             The original implementation plan
 ```
