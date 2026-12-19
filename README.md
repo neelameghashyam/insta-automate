@@ -3,6 +3,7 @@
 A private web app that uploads ready-made Instagram Reels to Cloudflare R2, schedules them, and publishes them automatically through the **official Instagram API**, even when your computer is off.
 
 - **Video library**: drag-and-drop bulk upload (large files use resumable multipart uploads), search, sort, preview, captions, storage meter.
+- **Caption import from Excel**: fill a sheet with `filename`, `caption`, `hashtags` (and optional `title`) columns; rows are matched to uploaded Reels by file name, checked against Instagram limits (2,200 characters, 30 hashtags) and applied in one go. A template with your file names can be downloaded from the Library.
 - **Scheduling**: daily, weekly or custom rules in any timezone (DST-safe), with a review step where you can drag, swap or edit individual slots before saving.
 - **Calendar**: month, week and day views; drag a Reel to another day to reschedule it.
 - **Queue and history**: pause, resume, reschedule, publish now, retry and bulk actions, with an activity log for each Reel.

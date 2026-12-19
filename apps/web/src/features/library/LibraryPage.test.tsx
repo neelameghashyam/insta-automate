@@ -88,3 +88,27 @@ describe("LibraryPage", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
+
+describe("caption import", () => {
+  it("imports captions from a spreadsheet and applies only the valid rows", async () => {
+    const user = userEvent.setup();
+    const calls = setup({
+      "POST /videos/bulk-captions": ({ body }: any) => ({ updated: body.items.length, schedulesUpdated: 0, missing: [] }),
+    });
+    renderWithProviders(<LibraryPage />);
+    await screen.findAllByTestId("video-card");
+    await user.click(screen.getByRole("button", { name: /Import captions/ }));
+    const csv = "filename,caption,hashtags\r\nreel_001.mp4,Sunset 🌅,travel india\r\nnope.mp4,x,\r\nreel_002,Beach,\r\n";
+    await user.upload(screen.getByLabelText("Spreadsheet file"), new File([csv], "captions.csv", { type: "text/csv" }));
+    expect(await screen.findByTestId("import-summary")).toHaveTextContent("2 ready, 1 with problems (skipped)");
+    expect(screen.getByText("No uploaded video with this file name.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Apply 2 captions/ }));
+    await waitFor(() => expect(calls.some((c) => c.path === "/videos/bulk-captions")).toBe(true));
+    expect(calls.find((c) => c.path === "/videos/bulk-captions")!.body).toEqual({
+      items: [
+        { id: videos[0]!.id, caption: "Sunset 🌅\n\n#travel #india" },
+        { id: videos[1]!.id, caption: "Beach" },
+      ],
+    });
+  });
+});

@@ -8,12 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Input, NativeSelect } from "@/components/ui/form-controls";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Skeleton } from "@/components/ui/misc";
 import { useConfirm } from "@/components/ConfirmDialog";
-import { CalendarClock, Ellipsis, Eye, Film, Pencil, Search, Trash, TriangleAlert, X } from "@/components/icons";
+import { CalendarClock, Ellipsis, Eye, FileSpreadsheet, Film, Pencil, Search, Trash, TriangleAlert, X } from "@/components/icons";
 import { errorMessage } from "@/lib/api";
 import { formatDateTime, browserTimeZone } from "@/lib/datetime";
 import { useSelection } from "@/lib/useSelection";
 import { useDebounced } from "@/lib/useDebounced";
 import { cn } from "@/lib/utils";
+import { CaptionImportDialog } from "./CaptionImportDialog";
 import { Dropzone } from "./Dropzone";
 import { StorageMeter } from "./StorageMeter";
 import { VideoEditDialog, VideoPreviewDialog } from "./VideoDialogs";
@@ -43,6 +44,7 @@ export function LibraryPage() {
   const del = useDeleteVideos();
   const [editing, setEditing] = React.useState<VideoDto | null>(null);
   const [previewing, setPreviewing] = React.useState<VideoDto | null>(null);
+  const [importing, setImporting] = React.useState(false);
   const tz = browserTimeZone();
 
   const addFiles = (files: File[]) => {
@@ -92,9 +94,14 @@ export function LibraryPage() {
         description="All your uploaded Reels. Upload in bulk, edit captions, then schedule them."
         actions={
           data && data.total > 0 ? (
-            <Button variant="primary" onClick={() => navigate("/schedule")}>
-              <CalendarClock /> Create schedule
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => setImporting(true)}>
+                <FileSpreadsheet /> Import captions
+              </Button>
+              <Button variant="primary" onClick={() => navigate("/schedule")}>
+                <CalendarClock /> Create schedule
+              </Button>
+            </div>
           ) : null
         }
       />
@@ -174,6 +181,7 @@ export function LibraryPage() {
       )}
 
       <VideoEditDialog video={editing} onClose={() => setEditing(null)} />
+      <CaptionImportDialog open={importing} onClose={() => setImporting(false)} />
       <VideoPreviewDialog video={previewing} onClose={() => setPreviewing(null)} />
     </>
   );

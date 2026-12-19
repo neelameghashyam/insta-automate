@@ -149,3 +149,35 @@ describe("video library", () => {
     expect(s.level).toBe("ok");
   });
 });
+
+describe("bulk caption import", () => {
+  it("updates captions and titles, syncs pending schedules, reports unknown ids", async () => {
+    const a = await uploadVideo(h, "reel_001.mp4");
+    const b = await uploadVideo(h, "reel_002.mp4");
+    await h.call("POST", "/api/schedule/commit", { slots: [{ videoId: a.id, scheduledAtUtc: "2026-12-25T14:30:00Z", timezone: "Asia/Kolkata" }] });
+    const ghost = "00000000-0000-4000-8000-000000000999";
+    const res = await h.call("POST", "/api/videos/bulk-captions", {
+      items: [
+        { id: a.id, caption: "Sunset 🌅\n\n#travel #ಕನ್ನಡ" },
+        { id: b.id, caption: "Second", title: "Beach day" },
+        { id: ghost, caption: "nope" },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(await json(res)).toEqual({ updated: 2, schedulesUpdated: 1, missing: [ghost] });
+    const va = await json(await h.call("GET", `/api/videos/${a.id}`));
+    expect(va.caption).toBe("Sunset 🌅\n\n#travel #ಕನ್ನಡ");
+    const vb = await json(await h.call("GET", `/api/videos/${b.id}`));
+    expect(vb).toMatchObject({ caption: "Second", title: "Beach day" });
+    const posts = await json(await h.call("GET", "/api/posts?status=ALL"));
+    expect(posts.items[0].caption).toBe("Sunset 🌅\n\n#travel #ಕನ್ನಡ");
+  });
+
+  it("rejects over-long captions and duplicate rows", async () => {
+    const a = await uploadVideo(h, "reel_001.mp4");
+    const long = await h.call("POST", "/api/videos/bulk-captions", { items: [{ id: a.id, caption: "x".repeat(2201) }] });
+    expect(long.status).toBe(400);
+    const dup = await h.call("POST", "/api/videos/bulk-captions", { items: [{ id: a.id, caption: "1" }, { id: a.id, caption: "2" }] });
+    expect(dup.status).toBe(400);
+  });
+});
