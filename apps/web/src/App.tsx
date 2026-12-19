@@ -8,13 +8,17 @@ import { AppShell } from "@/features/shell/AppShell";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 import { TooltipProvider } from "@/components/ui/misc";
 import { UploadProvider } from "@/features/library/uploadStore";
-import { DashboardPage } from "@/features/dashboard/DashboardPage";
-import { LibraryPage } from "@/features/library/LibraryPage";
-import { SchedulePage } from "@/features/schedule/SchedulePage";
-import { CalendarPage } from "@/features/calendar/CalendarPage";
-import { QueuePage } from "@/features/queue/QueuePage";
-import { HistoryPage } from "@/features/history/HistoryPage";
-import { SettingsPage } from "@/features/settings/SettingsPage";
+
+// Route-level code splitting: each page loads on first visit.
+const lazyPage = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  React.lazy(() => load().then((m) => ({ default: m[name] })));
+const DashboardPage = lazyPage(() => import("@/features/dashboard/DashboardPage"), "DashboardPage");
+const LibraryPage = lazyPage(() => import("@/features/library/LibraryPage"), "LibraryPage");
+const SchedulePage = lazyPage(() => import("@/features/schedule/SchedulePage"), "SchedulePage");
+const CalendarPage = lazyPage(() => import("@/features/calendar/CalendarPage"), "CalendarPage");
+const QueuePage = lazyPage(() => import("@/features/queue/QueuePage"), "QueuePage");
+const HistoryPage = lazyPage(() => import("@/features/history/HistoryPage"), "HistoryPage");
+const SettingsPage = lazyPage(() => import("@/features/settings/SettingsPage"), "SettingsPage");
 
 function useSystemDarkMode() {
   React.useEffect(() => {
@@ -51,7 +55,12 @@ export function App() {
               </UploadProvider>
             </AuthProvider>
           </BrowserRouter>
-          <Toaster position="bottom-right" richColors closeButton toastOptions={{ className: "font-sans" }} />
+          <Toaster
+            position="bottom-right"
+            richColors
+            closeButton
+            toastOptions={{ className: "font-sans" }}
+          />
         </ConfirmProvider>
       </TooltipProvider>
     </QueryClientProvider>
