@@ -1,0 +1,40 @@
+// Cloudflare Worker: API + static SPA + Cron scheduler. See docs/DEPLOYMENT.md.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "reels-automation",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The React app (apps/web/dist) is served by Workers Static Assets; /api/* reaches the Worker.
+  "assets": {
+    "directory": "../web/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Runs every minute. Most runs only read KV and exit (see src/publishing/gate.ts).
+  "triggers": { "crons": ["* * * * *"] },
+
+  "r2_buckets": [{ "binding": "REELS_BUCKET", "bucket_name": "reels" }],
+
+  // Create with: npx wrangler kv namespace create SCHED_KV   then paste the id here.
+  "kv_namespaces": [{ "binding": "SCHED_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+
+  "vars": {
+    "APP_ORIGIN": "https://app.example.com",
+    "R2_PUBLIC_BASE_URL": "https://media.example.com",
+    "R2_BUCKET_NAME": "reels",
+    "IG_GRAPH_VERSION": "v23.0",
+    "MAX_UPLOAD_BYTES": "314572800",
+    "TICK_BUDGET_MS": "25000",
+    "ENVIRONMENT": "production"
+  },
+
+  "observability": { "enabled": true }
+
+  // Secrets (never in this file): DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
+  // IG_APP_ID, IG_APP_SECRET, TOKEN_ENCRYPTION_KEY, OWNER_EMAIL, OWNER_PASSWORD_HASH
+  // Set each with: npx wrangler secret put NAME
+}
