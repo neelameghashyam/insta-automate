@@ -20,11 +20,11 @@
   "r2_buckets": [{ "binding": "REELS_BUCKET", "bucket_name": "reels" }],
 
   // Create with: npx wrangler kv namespace create SCHED_KV   then paste the id here.
-  "kv_namespaces": [{ "binding": "SCHED_KV", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }],
+  "kv_namespaces": [{ "binding": "SCHED_KV", "id": "273a27f95c6046ae8ca0a0ab76f226d6" }],
 
   "vars": {
-    "APP_ORIGIN": "https://app.example.com",
-    "R2_PUBLIC_BASE_URL": "https://media.example.com",
+    "APP_ORIGIN": "https://reels-automation.dharmapaatham.workers.dev",
+    "R2_PUBLIC_BASE_URL": "https://pub-4e6ca5e74364475cabcf88c7e877b364.r2.dev",
     "R2_BUCKET_NAME": "reels",
     "IG_GRAPH_VERSION": "v23.0",
     "MAX_UPLOAD_BYTES": "314572800",
