@@ -17,7 +17,9 @@
   // Runs every minute. Most runs only read KV and exit (see src/publishing/gate.ts).
   "triggers": { "crons": ["* * * * *"] },
 
-  "r2_buckets": [{ "binding": "REELS_BUCKET", "bucket_name": "reels" }],
+  // remote: true makes `wrangler dev` use the real bucket too: the browser uploads
+  // straight to R2 with a presigned URL, so a simulated local bucket would never see the file.
+  "r2_buckets": [{ "binding": "REELS_BUCKET", "bucket_name": "reels", "remote": true }],
 
   // Create with: npx wrangler kv namespace create SCHED_KV   then paste the id here.
   "kv_namespaces": [{ "binding": "SCHED_KV", "id": "273a27f95c6046ae8ca0a0ab76f226d6" }],
