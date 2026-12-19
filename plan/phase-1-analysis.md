@@ -6,7 +6,7 @@
 - Repo is empty apart from README. Node 22.14 / npm 11.3 / git present. No pnpm, Docker, psql or Wrangler.
 - **Done when:** findings recorded in plan/README.md. ✔
 
-## 1.2 Verify external facts against official docs
+## 1.2 Verify external facts against official docs ✅ (docs/research-notes.md)
 Record each answer with its URL and date in `docs/research-notes.md`.
 
 | # | Question | Source to check |
@@ -24,11 +24,11 @@ Record each answer with its URL and date in `docs/research-notes.md`.
 
 - **Done when:** the table is filled in and 02-architecture.md is corrected wherever a fact differs.
 
-## 1.3 Decide the Neon-wake strategy
+## 1.3 Decide the Neon-wake strategy ✅ KV gate
 - Using V5, work out the compute hours used by a 1/minute DB check. If it's over budget, use the **KV `next_due_at` gate** (02 §3).
 - **Done when:** the decision is written in 02-architecture.md §3.
 
-## 1.4 Decide password hashing within the CPU limit
+## 1.4 Decide password hashing ✅ PBKDF2-SHA256 100k
 - Benchmark PBKDF2 iterations in a Worker (Phase 2 spike if needed). Target under 10 ms CPU, or adopt Cloudflare Access.
 - **Done when:** the algorithm and parameters are recorded.
 
