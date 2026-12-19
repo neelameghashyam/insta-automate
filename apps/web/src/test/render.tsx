@@ -50,7 +50,7 @@ export function renderWithProviders(ui: React.ReactElement, { path = "/", route 
     <QueryClientProvider client={qc}>
       <TooltipProvider>
         <ConfirmProvider>
-          <MemoryRouter initialEntries={[{ pathname: route, state }]}>
+          <MemoryRouter initialEntries={[{ pathname: route.split("?")[0], search: route.includes("?") ? "?" + route.split("?")[1] : "", state }]}>
             <UploadProvider transport={nullTransport}>
               <Routes>
                 <Route path={path} element={ui} />
@@ -100,3 +100,28 @@ export const defaultSettings = {
   maxUploadBytes: 300 * 1024 * 1024,
   integrations: { database: true, r2: true, r2PublicBaseUrl: "https://media.example.com", instagramApp: true, encryptionKey: true },
 };
+
+export function post(i: number, extra: Record<string, unknown> = {}) {
+  const v = video(i);
+  return {
+    id: `10000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    videoId: v.id,
+    videoTitle: v.title,
+    thumbnailUrl: null,
+    scheduledAtUtc: `2026-12-2${i}T14:30:00.000Z`,
+    timezone: "Asia/Kolkata",
+    caption: "hello",
+    shareToFeed: true,
+    status: "SCHEDULED",
+    publishStage: null,
+    failureKind: null,
+    attempts: 0,
+    lastAttemptAt: null,
+    publishedAt: null,
+    instagramMediaId: null,
+    instagramPermalink: null,
+    errorMessage: null,
+    createdAt: "2026-12-18T10:00:00Z",
+    ...extra,
+  };
+}
