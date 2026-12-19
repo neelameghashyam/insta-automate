@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { idListSchema, videoListQuerySchema, videoPatchSchema } from "@reels/shared";
+import { idListSchema, videoCaptionsBulkSchema, videoListQuerySchema, videoPatchSchema } from "@reels/shared";
 import type { AppEnv } from "../http";
 import { deps, readJson } from "../http";
 import { ApiError, notFound, parse } from "../lib/errors";
@@ -77,6 +77,31 @@ export const videoRoutes = new Hono<AppEnv>()
     const r = await deleteVideo(deps(c), c.req.param("id"));
     if (!r.deleted) throw new ApiError(r.reason === "Video not found." ? 404 : 409, "CANNOT_DELETE", r.reason ?? "Cannot delete.");
     return c.json(r);
+  })
+  /** Apply many captions at once (spreadsheet import). Also updates not-yet-published schedules. */
+  .post("/bulk-captions", async (c) => {
+    const { db } = deps(c);
+    const { items } = parse(videoCaptionsBulkSchema, await readJson(c));
+    if (new Set(items.map((i) => i.id)).size !== items.length) throw new ApiError(400, "DUPLICATE", "The same Reel appears more than once.");
+    const result = await db.tx(async (q) => {
+      const found = new Set(
+        (await q.query<{ id: string }>(`SELECT id FROM videos WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL`, [items.map((i) => i.id)])).map((r) => r.id),
+      );
+      let updated = 0;
+      let schedulesUpdated = 0;
+      for (const it of items) {
+        if (!found.has(it.id)) continue;
+        await q.query(`UPDATE videos SET caption = $2, title = COALESCE($3, title), updated_at = now() WHERE id = $1`, [it.id, it.caption, it.title ?? null]);
+        const synced = await q.query<{ id: string }>(
+          `UPDATE scheduled_posts SET caption = $2, updated_at = now() WHERE video_id = $1 AND status IN ('DRAFT','SCHEDULED','PAUSED') RETURNING id`,
+          [it.id, it.caption],
+        );
+        updated++;
+        schedulesUpdated += synced.length;
+      }
+      return { updated, schedulesUpdated, missing: items.filter((i) => !found.has(i.id)).map((i) => i.id) };
+    });
+    return c.json(result);
   })
   .post("/bulk-delete", async (c) => {
     const { ids } = parse(idListSchema, await readJson(c));

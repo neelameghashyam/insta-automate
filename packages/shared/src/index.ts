@@ -5,3 +5,4 @@ export * from "./schedule";
 export * from "./schemas";
 export type * from "./dto";
 export * from "./format";
+export * from "./captions";

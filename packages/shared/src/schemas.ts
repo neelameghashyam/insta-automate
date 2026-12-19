@@ -44,6 +44,15 @@ export const videoPatchSchema = z
   .partial()
   .refine((v) => Object.keys(v).length > 0, "Nothing to update.");
 
+/** Bulk caption import (from a spreadsheet). Captions are already composed (caption + hashtags). */
+export const videoCaptionsBulkSchema = z.object({
+  items: z
+    .array(z.object({ id, caption, title: z.string().trim().min(1).max(200).optional() }))
+    .min(1)
+    .max(1000),
+});
+export type VideoCaptionsBulkInput = z.infer<typeof videoCaptionsBulkSchema>;
+
 export const videoListQuerySchema = z.object({
   q: z.string().max(200).optional(),
   sort: z.enum(["filename", "created_at", "status"]).default("created_at"),

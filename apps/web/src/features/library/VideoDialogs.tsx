@@ -3,7 +3,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
-import { CAPTION_MAX, formatBytes, formatDuration, type VideoDto } from "@reels/shared";
+import { CAPTION_MAX, HASHTAG_MAX, countHashtags, formatBytes, formatDuration, type VideoDto } from "@reels/shared";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/form-controls";
@@ -14,7 +14,10 @@ import { cn } from "@/lib/utils";
 
 const schema = z.object({
   title: z.string().trim().min(1, "Give the Reel a title.").max(200),
-  caption: z.string().max(CAPTION_MAX, `Captions can be at most ${CAPTION_MAX} characters.`),
+  caption: z
+    .string()
+    .max(CAPTION_MAX, `Captions can be at most ${CAPTION_MAX} characters.`)
+    .refine((c) => countHashtags(c) <= HASHTAG_MAX, `Instagram allows at most ${HASHTAG_MAX} hashtags.`),
 });
 
 export function VideoEditDialog({ video, onClose }: { video: VideoDto | null; onClose: () => void }) {
@@ -47,7 +50,7 @@ export function VideoEditDialog({ video, onClose }: { video: VideoDto | null; on
               label="Caption"
               htmlFor="v-caption"
               error={form.formState.errors.caption?.message}
-              hint={<span className={cn("tabular", caption.length > CAPTION_MAX && "text-danger")}>{caption.length} / {CAPTION_MAX}</span>}
+              hint={<span className={cn("tabular", caption.length > CAPTION_MAX && "text-danger")}>{caption.length} / {CAPTION_MAX} · <span className={cn(countHashtags(caption) > HASHTAG_MAX && "text-danger")}>{countHashtags(caption)} / {HASHTAG_MAX} hashtags</span></span>}
             >
               <Textarea id="v-caption" rows={6} placeholder="Write a caption, add #hashtags…" {...form.register("caption")} />
             </Field>
