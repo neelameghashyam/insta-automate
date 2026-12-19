@@ -24,7 +24,7 @@ describe("LibraryPage", () => {
     const cards = await screen.findAllByTestId("video-card");
     expect(cards).toHaveLength(4);
     expect(within(cards[2]!).getByText("Published")).toBeInTheDocument();
-    expect(screen.getAllByText("Unscheduled")).toHaveLength(3);
+    expect(cards.filter((c) => within(c).queryByText("Unscheduled"))).toHaveLength(3);
     expect(screen.getByText(/Approaching your free-tier allowance/)).toBeInTheDocument();
   });
 

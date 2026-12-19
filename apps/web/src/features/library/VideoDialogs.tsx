@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -20,7 +20,7 @@ const schema = z.object({
 export function VideoEditDialog({ video, onClose }: { video: VideoDto | null; onClose: () => void }) {
   const update = useUpdateVideo();
   const form = useForm<z.infer<typeof schema>>({ resolver: zodResolver(schema), values: video ? { title: video.title, caption: video.caption } : undefined });
-  const caption = form.watch("caption") ?? "";
+  const caption = useWatch({ control: form.control, name: "caption" }) ?? "";
   const submit = form.handleSubmit(async (values) => {
     if (!video) return;
     try {
