@@ -1,5 +1,9 @@
 import "@testing-library/jest-dom/vitest";
-import { afterEach } from "vitest";
+import * as matchers from "@testing-library/jest-dom/matchers";
+import { afterEach, expect } from "vitest";
+
+// Register explicitly in every test file (the side-effect import may be cached across files).
+expect.extend(matchers);
 import { cleanup } from "@testing-library/react";
 
 afterEach(() => cleanup());
