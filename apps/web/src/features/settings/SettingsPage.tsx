@@ -110,7 +110,7 @@ function InstagramCard() {
         <CardTitle className="flex items-center gap-2">
           <InstagramGlyph className="size-4" /> Instagram
         </CardTitle>
-        <CardDescription>Uses the official Instagram API with Instagram Login. Your password is never seen by this app.</CardDescription>
+        <CardDescription>Uses the official Instagram API through Meta's login (Unified Login). Your password is never seen by this app.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {!st ? (
