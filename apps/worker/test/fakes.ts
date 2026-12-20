@@ -91,7 +91,7 @@ export class FakeInstagram implements InstagramApi {
   }
 
   authorizeUrl(state: string, redirectUri: string) {
-    return `https://www.instagram.com/oauth/authorize?client_id=123&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`;
+    return `https://www.facebook.com/dialog/oauth?client_id=123&config_id=987&redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`;
   }
   exchangeCode(code: string, redirectUri: string) {
     return this.next<IgTokenResult>("exchangeCode", [code, redirectUri], () => ({ accessToken: "short-token", expiresIn: 3600, userId: this.profile.userId }));

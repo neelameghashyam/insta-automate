@@ -57,7 +57,8 @@ export async function saveConnectedAccount(
 ): Promise<AccountRow> {
   const encrypted = await encryptSecret(token.accessToken, d.env.TOKEN_ENCRYPTION_KEY);
   const now = d.now();
-  const expiresAt = token.expiresIn ? new Date(now.getTime() + token.expiresIn * 1000) : new Date(now.getTime() + 60 * 86_400_000);
+  // Unified Login system-user tokens normally never expire: store no expiry and skip refreshing.
+  const expiresAt = token.expiresIn ? new Date(now.getTime() + token.expiresIn * 1000) : null;
   const row = await d.db.tx(async (q) => {
     // Only one account is active at a time; switching accounts disconnects the previous one.
     await q.query(
@@ -74,7 +75,7 @@ export async function saveConnectedAccount(
          token_expires_at = EXCLUDED.token_expires_at, token_refreshed_at = EXCLUDED.token_refreshed_at,
          connection_status = 'CONNECTED', last_error = NULL, updated_at = now()
        RETURNING *`,
-      [userId, profile.userId, profile.username, profile.accountType, profile.profilePictureUrl, encrypted, expiresAt.toISOString(), now.toISOString()],
+      [userId, profile.userId, profile.username, profile.accountType, profile.profilePictureUrl, encrypted, expiresAt?.toISOString() ?? null, now.toISOString()],
     );
     return r!;
   });
@@ -99,23 +100,23 @@ export async function markAccountInvalid(q: Queryable, account: AccountRow, reas
 export const REFRESH_WHEN_DAYS_LEFT = 15;
 
 /**
- * Refresh the long-lived token when it expires within 15 days. Instagram only allows refreshing
- * tokens that are at least 24 hours old and still valid.
+ * Refresh the token when it expires within 15 days and is at least 24 hours old. Tokens without an
+ * expiry (Unified Login system-user tokens) are never refreshed.
  */
 export async function refreshIfNeeded(d: Deps, a: AccountRow, force = false): Promise<"refreshed" | "not-needed" | "failed"> {
-  if (a.connection_status !== "CONNECTED" || !a.encrypted_access_token) return "not-needed";
+  if (a.connection_status !== "CONNECTED" || !a.encrypted_access_token || !a.token_expires_at) return "not-needed";
   const now = d.now().getTime();
-  const expires = a.token_expires_at ? new Date(a.token_expires_at).getTime() : 0;
+  const expires = new Date(a.token_expires_at).getTime();
   const issued = new Date(a.token_refreshed_at ?? a.created_at).getTime();
   const due = force || expires - now < REFRESH_WHEN_DAYS_LEFT * 86_400_000;
   if (!due || now - issued < 24 * 3600_000) return "not-needed";
   try {
     const t = await d.ig.refreshToken(await getAccessToken(d, a));
     const encrypted = await encryptSecret(t.accessToken, d.env.TOKEN_ENCRYPTION_KEY);
-    const expiresAt = new Date(now + (t.expiresIn ?? 60 * 86_400) * 1000);
+    const expiresAt = t.expiresIn ? new Date(now + t.expiresIn * 1000) : null;
     await d.db.query(
       `UPDATE instagram_accounts SET encrypted_access_token = $2, token_expires_at = $3, token_refreshed_at = $4, last_error = NULL, updated_at = now() WHERE id = $1`,
-      [a.id, encrypted, expiresAt.toISOString(), new Date(now).toISOString()],
+      [a.id, encrypted, expiresAt?.toISOString() ?? null, new Date(now).toISOString()],
     );
     return "refreshed";
   } catch (err) {

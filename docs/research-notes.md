@@ -28,7 +28,12 @@ Checked 2026-12-19 against official documentation. Re-check before relying on an
 
 ## Instagram Platform — https://developers.facebook.com/docs/instagram-platform/content-publishing/
 
-- **Instagram API with Instagram Login** ("Business Login for Instagram"), host `graph.instagram.com`, Instagram User access token.
+- **Update Dec 2026:** new Meta apps only offer the **Instagram API with Unified Login** (Meta's recommended setup), host `graph.facebook.com`, Business Integration System User access token (configuration expiry "Never"). The app now uses it. Docs: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/
+  - Login: `https://www.facebook.com/dialog/oauth?client_id=<META_APP_ID>&config_id=<CONFIG_ID>&redirect_uri=…&response_type=code&state=…` (permissions come from the configuration; no `scope`).
+  - Code exchange: `GET https://graph.facebook.com/v27.0/oauth/access_token?client_id&client_secret&redirect_uri&code` (Meta app ID/secret).
+  - Account: `GET /me/assigned_instagram_accounts?fields=id,username`. Permissions: `instagram_basic`, `instagram_content_publish`.
+  - Publishing endpoints below are the same, on `graph.facebook.com`.
+- (Original plan) **Instagram API with Instagram Login** ("Business Login for Instagram"), host `graph.instagram.com`, Instagram User access token.
 - Permissions: `instagram_business_basic`, `instagram_business_content_publish`.
 - Reels: `POST /<IG_ID>/media` with `media_type=REELS`, `video_url`, `caption`, `share_to_feed`, optional `cover_url` / `thumb_offset`.
 - Container status: `GET /<CONTAINER_ID>?fields=status_code`, with values `EXPIRED | ERROR | FINISHED | IN_PROGRESS | PUBLISHED`.

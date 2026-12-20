@@ -19,9 +19,10 @@ Everything here needs your accounts, credentials or a decision, so the code can'
 
 ## C. Instagram app → [INSTAGRAM_SETUP](INSTAGRAM_SETUP.md)
 
-- [ ] Create the Meta app (use case: manage content on Instagram) → **API setup with Instagram login**.
-- [ ] Add the redirect URI `https://<app address>/api/instagram/callback`.
-- [ ] Copy the **Instagram** app ID and secret (not the Facebook ones).
+- [ ] Create the Meta app (use case: manage content on Instagram), owned by a business portfolio → **API setup with Unified Login**.
+- [ ] **Create new configuration** (system-user token, expiry Never, Instagram account asset, includes `instagram_content_publish`); copy its ID to `IG_LOGIN_CONFIG_ID`.
+- [ ] Register the redirect URL `https://<app address>/api/instagram/callback`.
+- [ ] Copy the Meta **App ID** and **App secret** (App settings → Basic) to `IG_APP_ID` / `IG_APP_SECRET`.
 - [ ] Add your account as **Instagram Tester** and accept the invite on instagram.com.
 
 ## D. Deploy → [DEPLOYMENT](DEPLOYMENT.md)

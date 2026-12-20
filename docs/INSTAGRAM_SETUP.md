@@ -1,63 +1,58 @@
 # Instagram setup
 
-The app publishes through Meta's **official Instagram API with Instagram Login** (host `graph.instagram.com`). It never uses your Instagram password, cookies, browser automation or unofficial APIs.
+The app publishes through Meta's **official Instagram API with Unified Login** (host `graph.facebook.com`), which Meta recommends for new apps; new apps no longer get the older "API setup with Instagram login". It never uses your Instagram password, cookies, browser automation or unofficial APIs.
 
-> Meta's dashboard wording changes often. The steps below follow the official docs as of December 2026. If a screen looks different, the concepts (app, Instagram product, redirect URI, tester, permissions) stay the same. Reference: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/
+> Meta's dashboard wording changes often. The steps below follow the official docs as of December 2026. Reference: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/
 
 ## Requirements
 
 - An Instagram **professional account** (Business or Creator). Switch in the Instagram app: Settings → Account type and tools → Switch to professional account. It does **not** need a Facebook Page.
-- A Meta developer account: https://developers.facebook.com (log in with Facebook, then verify).
-- The app deployed at its final HTTPS address (`APP_ORIGIN`), or at least that address decided on, because the redirect URI has to match it exactly.
+- A Meta developer account (https://developers.facebook.com) and a **business portfolio** that owns the Meta app. New Facebook accounts may have to wait before they can create a portfolio.
+- The app deployed at its final HTTPS address (`APP_ORIGIN`), because the redirect URL has to match it exactly.
 
 ## 1. Create the Meta app
 
 1. https://developers.facebook.com/apps → **Create app**.
-2. Use case: **Manage messaging & content on Instagram** (it may be listed under "Content management"). App type, if asked: **Business**.
-3. Give it a name (for example "My Reels Scheduler") and create it.
+2. Use case: **Manage messaging & content on Instagram**. Connect your business portfolio when asked.
+3. Give it a name and create it.
 
-## 2. Instagram API setup
+## 2. API setup with Unified Login
 
-In the app dashboard: **Instagram → API setup with Instagram login** (sometimes "Instagram business login").
+App dashboard → **Use cases** → Instagram → **Customize** → **API setup with Unified Login**.
 
-1. Copy the **Instagram app ID** → `IG_APP_ID` and the **Instagram app secret** → `IG_APP_SECRET`.
-   These are **not** the Facebook App ID and App Secret shown under App settings → Basic.
-2. Under **Set up Instagram business login** → **Business login settings**:
-   - **OAuth redirect URIs**: `https://<your APP_ORIGIN>/api/instagram/callback`
-     e.g. `https://reels.example.com/api/instagram/callback`
-     (For local development also add `http://localhost:5173/api/instagram/callback` if Meta accepts it. Otherwise test the connection on the deployed app.)
-   - Deauthorize and data-deletion callback URLs can point to your app's home page. They are not used.
-3. Permissions the app requests (already configured in code):
-   - `instagram_business_basic`
-   - `instagram_business_content_publish`
+1. **Create new configuration** and keep Meta's defaults: login variation _General_, access token _System-user access token_, expiration _Never_, business asset _Instagram account_. The permissions must include `instagram_basic` and `instagram_content_publish` (the default set does).
+2. Select the configuration (**Use this configuration**) and copy its **configuration ID** → `IG_LOGIN_CONFIG_ID` (a plain var in `wrangler.jsonc`; it is not a secret).
+3. **Redirect URL** → register `https://<your APP_ORIGIN>/api/instagram/callback` and **Save**.
+4. **App settings → Basic**: copy the **App ID** → `IG_APP_ID` and the **App secret** (Show) → `IG_APP_SECRET`.
 
 ## 3. Add yourself as a tester (development mode)
 
-While the Meta app is in **Development** mode, only accounts with a role on the app can authorize it. That is all a personal tool needs, and **no App Review** is required for your own account.
+While the Meta app is in **Development** mode, only people with a role on the app can authorize it. That is enough for a personal tool: **no App Review** is needed for your own account.
 
-1. App dashboard → **App roles → Roles** → **Add people** → **Instagram Tester** → enter your Instagram username.
-2. Accept the invite: on Instagram (web) go to Settings → **Apps and websites** → **Tester invites** → Accept. On mobile the location varies; the web is easiest.
+1. In _API setup with Unified Login_ → **Generate access tokens** → **Add account**, or App roles → Roles → **Instagram Tester**, and enter your Instagram username.
+2. Accept the invite: on Instagram (web) go to Settings → **Website permissions → Apps and websites** → **Tester invites** → Accept.
+3. You don't need to copy the token shown there: the app gets its own token when you click **Connect Instagram**.
 
 ## 4. Set the secrets
 
 ```bash
 cd apps/worker
-npx wrangler secret put IG_APP_ID
-npx wrangler secret put IG_APP_SECRET
-npx wrangler secret put TOKEN_ENCRYPTION_KEY   # from: npm run gen-key
+npx wrangler secret put IG_APP_ID        # Meta App ID
+npx wrangler secret put IG_APP_SECRET    # Meta App secret
+npx wrangler secret put TOKEN_ENCRYPTION_KEY   # from: npm run gen-key (already set if you followed DEPLOYMENT)
 ```
 
-Check `IG_GRAPH_VERSION` in `wrangler.jsonc` against the version shown in the dashboard (default `v23.0`). Redeploy after changing vars.
+Put the configuration ID in `IG_LOGIN_CONFIG_ID` in `wrangler.jsonc` and check `IG_GRAPH_VERSION` (default `v27.0`). Redeploy after changing vars.
 
 ## 5. Connect
 
-In the app: **Settings → Instagram → Connect Instagram**. You are sent to instagram.com, log in there (not in this app), approve the permissions, and land back on Settings with "Instagram connected".
+In the app: **Settings → Instagram → Connect Instagram**. You are sent to Meta's login dialog (facebook.com): log in there (not in this app), **select your Instagram account** when asked which assets to share, approve, and land back on Settings with "Instagram connected".
 
 What happens behind the scenes:
 
-- The short-lived code is exchanged for a **long-lived token (about 60 days)** on the server.
+- The code is exchanged on the server for a **system-user access token** that does not expire (configuration expiry _Never_).
 - The token is encrypted with AES-256-GCM (`TOKEN_ENCRYPTION_KEY`) before it is stored. It is never sent to the browser.
-- Hourly housekeeping **refreshes the token** when it is within 15 days of expiry. You can also click **Refresh token**.
+- Nothing needs refreshing. If you ever choose a 60-day expiry in the configuration, you'll need to reconnect before it ends.
 - If Instagram rejects the token (password changed, access removed), the account is marked **Needs reconnecting**, publishing pauses safely, and you get a notification.
 
 Click **Test connection** to confirm the token works.
