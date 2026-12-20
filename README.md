@@ -25,7 +25,7 @@ Everything runs on free tiers: Cloudflare Workers, R2 and KV, plus Neon PostgreS
         ▼                                    ▼   │                       │
   R2 bucket ◀── public custom domain ◀── Instagram fetches video_url    Cron Trigger (every minute)
                                              │
-                                             └──▶ graph.instagram.com (container → status → publish)
+                                             └──▶ graph.facebook.com  (container → status → publish)
 ```
 
 Video bytes go straight from the browser to R2; they never pass through the Worker. Instagram tokens are encrypted in the database and never reach the browser.

@@ -4,8 +4,9 @@ DATABASE_URL=postgresql://USER:PASSWORD@ep-example-123456.us-east-2.aws.neon.tec
 R2_ACCOUNT_ID=your-cloudflare-account-id
 R2_ACCESS_KEY_ID=your-r2-access-key-id
 R2_SECRET_ACCESS_KEY=your-r2-secret-access-key
-IG_APP_ID=your-instagram-app-id
-IG_APP_SECRET=your-instagram-app-secret
+# Meta app ID and App secret (App settings → Basic)
+IG_APP_ID=your-meta-app-id
+IG_APP_SECRET=your-meta-app-secret
 # 32 random bytes, base64: npm run gen-key
 TOKEN_ENCRYPTION_KEY=REPLACE_WITH_BASE64_32_BYTES
 OWNER_EMAIL=you@example.com

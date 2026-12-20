@@ -123,7 +123,7 @@ function InstagramCard() {
                 <p className="font-medium">{st.username ? `@${st.username}` : "No account connected"}</p>
                 <p className="text-xs text-muted-foreground">
                   {st.accountType && <>{st.accountType.toLowerCase().replace("_", " ")} account · </>}
-                  {st.tokenExpiresAt && connected && <>Access renews automatically; current token expires {relativeTime(st.tokenExpiresAt)}</>}
+                  {connected && (st.tokenExpiresAt ? <>Access renews automatically; current token expires {relativeTime(st.tokenExpiresAt)}</> : <>Access token does not expire</>)}
                 </p>
               </div>
               <ConnectionBadge status={st.status} />

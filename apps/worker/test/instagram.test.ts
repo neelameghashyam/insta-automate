@@ -82,6 +82,17 @@ describe("Instagram OAuth", () => {
 });
 
 describe("token refresh", () => {
+  it("stores no expiry for system-user tokens and never refreshes them", async () => {
+    h.ig.on("exchangeCode", { accessToken: "suat", expiresIn: null });
+    h.ig.on("exchangeLongLived", { accessToken: "suat", expiresIn: null });
+    await connect();
+    const acct = (await getActiveAccount(h.deps.db))!;
+    expect(acct.token_expires_at).toBeNull();
+    h.clock.now = new Date(h.clock.now.getTime() + 400 * 86400_000);
+    expect(await refreshIfNeeded(h.deps, acct, true)).toBe("not-needed");
+    expect(h.ig.calls.some((c) => c.method === "refreshToken")).toBe(false);
+  });
+
   it("refreshes only inside the window and after 24 hours", async () => {
     await connect();
     let acct = (await getActiveAccount(h.deps.db))!;
@@ -142,7 +153,7 @@ describe("Graph client (HTTP shape, fetch mocked)", () => {
     const client = createInstagramClient(await testEnv());
     const id = await client.createReelContainer("TOKEN", "1784", { videoUrl: "https://media.example.com/a.mp4", caption: "Hi", shareToFeed: true });
     expect(id).toBe("c-1");
-    expect(calls[0]!.url).toBe("https://graph.instagram.com/v23.0/1784/media");
+    expect(calls[0]!.url).toBe("https://graph.facebook.com/v27.0/1784/media");
     const body = new URLSearchParams(String(calls[0]!.init!.body));
     expect(Object.fromEntries(body)).toEqual({ media_type: "REELS", video_url: "https://media.example.com/a.mp4", caption: "Hi", share_to_feed: "true", access_token: "TOKEN" });
   });
@@ -153,7 +164,7 @@ describe("Graph client (HTTP shape, fetch mocked)", () => {
     expect((await client.getContainerStatus("T", "c-1")).statusCode).toBe("FINISHED");
     expect(calls[0]!.url).toContain("fields=status_code%2Cstatus");
     expect(await client.publishContainer("T", "1784", "c-1")).toBe("m-1");
-    expect(calls[1]!.url).toBe("https://graph.instagram.com/v23.0/1784/media_publish");
+    expect(calls[1]!.url).toBe("https://graph.facebook.com/v27.0/1784/media_publish");
     expect(String(calls[1]!.init!.body)).toContain("creation_id=c-1");
   });
 
@@ -175,10 +186,39 @@ describe("Graph client (HTTP shape, fetch mocked)", () => {
     expect(await createInstagramClient(await testEnv()).getPublishingLimit("T", "1")).toEqual({ quotaUsage: 3, quotaTotal: 100 });
   });
 
-  it("handles both OAuth token response shapes", async () => {
-    mockFetch([{ body: { data: [{ access_token: "s1", user_id: 42 }] } }, { body: { access_token: "s2", user_id: 43 } }]);
-    const client = createInstagramClient(await testEnv());
-    expect(await client.exchangeCode("c", "r")).toMatchObject({ accessToken: "s1", userId: "42" });
-    expect(await client.exchangeCode("c", "r")).toMatchObject({ accessToken: "s2", userId: "43" });
+  it("builds the Unified Login dialog URL with the configuration id and no scope", async () => {
+    const url = new URL(createInstagramClient(await testEnv()).authorizeUrl("st", "https://app.example.com/api/instagram/callback"));
+    expect(url.origin + url.pathname).toBe("https://www.facebook.com/dialog/oauth");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      client_id: "123",
+      config_id: "987",
+      redirect_uri: "https://app.example.com/api/instagram/callback",
+      response_type: "code",
+      state: "st",
+    });
   });
+
+  it("exchanges the code on graph.facebook.com and keeps a non-expiring token", async () => {
+    const calls = mockFetch([{ body: { access_token: "SUAT", token_type: "bearer" } }]);
+    const client = createInstagramClient(await testEnv());
+    expect(await client.exchangeCode("c", "https://app.example.com/api/instagram/callback")).toEqual({ accessToken: "SUAT", expiresIn: null });
+    const u = new URL(calls[0]!.url);
+    expect(u.origin + u.pathname).toBe("https://graph.facebook.com/v27.0/oauth/access_token");
+    expect(u.searchParams.get("client_secret")).toBe("ig-secret-value");
+    expect(u.searchParams.get("code")).toBe("c");
+    expect(await client.exchangeLongLived("SUAT")).toEqual({ accessToken: "SUAT", expiresIn: null });
+  });
+
+  it("finds the Instagram account through assigned_instagram_accounts", async () => {
+    const calls = mockFetch([{ body: { data: [{ id: "1784", username: "my.reels" }] } }, { body: { profile_picture_url: "https://cdn.example.com/p.jpg", id: "1784" } }]);
+    const me = await createInstagramClient(await testEnv()).getMe("T");
+    expect(me).toEqual({ userId: "1784", username: "my.reels", accountType: null, profilePictureUrl: "https://cdn.example.com/p.jpg" });
+    expect(calls[0]!.url).toContain("https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?fields=id%2Cusername");
+  });
+
+  it("explains when no Instagram account was shared", async () => {
+    mockFetch([{ body: { data: [] } }]);
+    await expect(createInstagramClient(await testEnv()).getMe("T")).rejects.toThrow(/No Instagram account was shared/);
+  });
+
 });

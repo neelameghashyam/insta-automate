@@ -32,7 +32,8 @@ Copy the printed `id` into `apps/worker/wrangler.jsonc` in place of `REPLACE_WIT
   "APP_ORIGIN": "https://reels.example.com",          // exact address of the app, no trailing slash
   "R2_PUBLIC_BASE_URL": "https://media.example.com",  // bucket custom domain
   "R2_BUCKET_NAME": "reels",
-  "IG_GRAPH_VERSION": "v23.0",
+  "IG_GRAPH_VERSION": "v27.0",
+  "IG_LOGIN_CONFIG_ID": "1234567890",              // Unified Login configuration ID
   ...
 }
 ```

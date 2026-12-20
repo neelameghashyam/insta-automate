@@ -28,7 +28,9 @@
     "APP_ORIGIN": "https://reels-automation.dharmapaatham.workers.dev",
     "R2_PUBLIC_BASE_URL": "https://pub-4e6ca5e74364475cabcf88c7e877b364.r2.dev",
     "R2_BUCKET_NAME": "reels",
-    "IG_GRAPH_VERSION": "v23.0",
+    "IG_GRAPH_VERSION": "v27.0",
+    // Meta app → Instagram use case → API setup with Unified Login → your configuration's ID (not a secret).
+    "IG_LOGIN_CONFIG_ID": "",
     "MAX_UPLOAD_BYTES": "314572800",
     "TICK_BUDGET_MS": "25000",
     "ENVIRONMENT": "production"
@@ -37,6 +39,7 @@
   "observability": { "enabled": true }
 
   // Secrets (never in this file): DATABASE_URL, R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
-  // IG_APP_ID, IG_APP_SECRET, TOKEN_ENCRYPTION_KEY, OWNER_EMAIL, OWNER_PASSWORD_HASH
+  // IG_APP_ID, IG_APP_SECRET (the Meta app ID and secret from App settings → Basic),
+  // TOKEN_ENCRYPTION_KEY, OWNER_EMAIL, OWNER_PASSWORD_HASH
   // Set each with: npx wrangler secret put NAME
 }

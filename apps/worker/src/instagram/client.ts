@@ -4,11 +4,13 @@ import type { IgContainerStatus, IgMedia, InstagramApi } from "../ports";
 import { GraphError, GraphNetworkError } from "./errors";
 
 /**
- * Instagram API with Instagram Login ("Business Login for Instagram"), host graph.instagram.com.
- * Docs: https://developers.facebook.com/docs/instagram-platform/content-publishing/
+ * Instagram API with Unified Login (Meta's setup for new apps), host graph.facebook.com.
+ * Docs: https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/
+ * Login goes through a Facebook Login for Business configuration (IG_LOGIN_CONFIG_ID); the permissions
+ * (instagram_basic, instagram_content_publish) are set in that configuration, not as a scope parameter.
+ * The code exchange returns a Business Integration System User access token, which by default never expires.
  * Access tokens are sent in POST bodies or query strings over HTTPS and never logged.
  */
-export const IG_SCOPES = ["instagram_business_basic", "instagram_business_content_publish"] as const;
 const TIMEOUT_MS = 20_000;
 
 type Json = Record<string, unknown>;
@@ -51,62 +53,61 @@ async function call(method: "GET" | "POST", url: string, params: Record<string, 
 const str = (v: unknown): string | null => (typeof v === "string" ? v : typeof v === "number" ? String(v) : null);
 
 export function createInstagramClient(env: Env): InstagramApi {
-  const graph = `https://graph.instagram.com/${graphVersion(env)}`;
+  const graph = `https://graph.facebook.com/${graphVersion(env)}`;
+
+  function tokenResult(token: string, expiresIn: unknown) {
+    return { accessToken: token, expiresIn: typeof expiresIn === "number" && expiresIn > 0 ? expiresIn : null };
+  }
 
   return {
     authorizeUrl(state, redirectUri) {
-      const u = new URL("https://www.instagram.com/oauth/authorize");
+      const u = new URL("https://www.facebook.com/dialog/oauth");
       u.searchParams.set("client_id", env.IG_APP_ID);
+      u.searchParams.set("config_id", env.IG_LOGIN_CONFIG_ID);
       u.searchParams.set("redirect_uri", redirectUri);
       u.searchParams.set("response_type", "code");
-      u.searchParams.set("scope", IG_SCOPES.join(","));
       u.searchParams.set("state", state);
       return u.toString();
     },
 
     async exchangeCode(code, redirectUri) {
-      const body = await call("POST", "https://api.instagram.com/oauth/access_token", {
+      const body = await call("GET", `${graph}/oauth/access_token`, {
         client_id: env.IG_APP_ID,
         client_secret: env.IG_APP_SECRET,
-        grant_type: "authorization_code",
         redirect_uri: redirectUri,
         code,
       });
-      // Older responses wrap the payload in data[]; newer return it flat.
-      const d = (Array.isArray(body.data) ? body.data[0] : body) as Json;
-      const accessToken = str(d.access_token);
+      const accessToken = str(body.access_token);
       if (!accessToken) throw new GraphError("No access token in response", null, null, null, false, 500);
-      return { accessToken, expiresIn: null, userId: str(d.user_id) ?? undefined };
+      return tokenResult(accessToken, body.expires_in);
     },
 
-    async exchangeLongLived(shortLivedToken) {
-      const body = await call("GET", "https://graph.instagram.com/access_token", {
-        grant_type: "ig_exchange_token",
-        client_secret: env.IG_APP_SECRET,
-        access_token: shortLivedToken,
-      });
-      return { accessToken: String(body.access_token), expiresIn: typeof body.expires_in === "number" ? body.expires_in : null };
+    // A system-user token is already long-lived: nothing to exchange.
+    async exchangeLongLived(token) {
+      return { accessToken: token, expiresIn: null };
     },
 
+    // System-user tokens cannot be refreshed; confirm it still works and keep it.
     async refreshToken(token) {
-      const body = await call("GET", "https://graph.instagram.com/refresh_access_token", {
-        grant_type: "ig_refresh_token",
-        access_token: token,
-      });
-      return { accessToken: String(body.access_token), expiresIn: typeof body.expires_in === "number" ? body.expires_in : null };
+      await call("GET", `${graph}/me`, { fields: "id", access_token: token });
+      return { accessToken: token, expiresIn: null };
     },
 
     async getMe(token) {
-      const body = await call("GET", `${graph}/me`, {
-        fields: "user_id,username,account_type,profile_picture_url",
-        access_token: token,
-      });
-      return {
-        userId: str(body.user_id) ?? str(body.id) ?? "",
-        username: str(body.username) ?? "",
-        accountType: str(body.account_type),
-        profilePictureUrl: str(body.profile_picture_url),
-      };
+      const list = await call("GET", `${graph}/me/assigned_instagram_accounts`, { fields: "id,username", access_token: token });
+      const first = (Array.isArray(list.data) ? list.data[0] : undefined) as Json | undefined;
+      const userId = str(first?.id);
+      if (!userId) {
+        throw new GraphError("No Instagram account was shared with this app. Reconnect and select your Instagram account.", null, null, null, false, 400);
+      }
+      let profilePictureUrl: string | null = null;
+      try {
+        const p = await call("GET", `${graph}/${encodeURIComponent(userId)}`, { fields: "profile_picture_url", access_token: token });
+        profilePictureUrl = str(p.profile_picture_url);
+      } catch {
+        // The picture is cosmetic; the account still works without it.
+      }
+      return { userId, username: str(first?.username) ?? "", accountType: null, profilePictureUrl };
     },
 
     async createReelContainer(token, igUserId, input) {

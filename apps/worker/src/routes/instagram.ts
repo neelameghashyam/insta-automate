@@ -24,7 +24,7 @@ export const instagramRoutes = new Hono<AppEnv>()
     const d = deps(c);
     const session = requireSession(c);
     if (!integrationStatus(d.env).instagramApp) {
-      throw new ApiError(503, "NOT_CONFIGURED", "Instagram app credentials (IG_APP_ID / IG_APP_SECRET) are not configured.");
+      throw new ApiError(503, "NOT_CONFIGURED", "Instagram is not configured: set IG_APP_ID, IG_APP_SECRET and IG_LOGIN_CONFIG_ID.");
     }
     if (!d.env.TOKEN_ENCRYPTION_KEY) throw new ApiError(503, "NOT_CONFIGURED", "TOKEN_ENCRYPTION_KEY is not configured.");
     const state = randomToken(24);
@@ -37,7 +37,7 @@ export const instagramRoutes = new Hono<AppEnv>()
     return c.redirect(d.ig.authorizeUrl(state, redirectUri(d.env.APP_ORIGIN)), 302);
   })
 
-  /** OAuth callback from Instagram. Always ends with a redirect back to Settings. */
+  /** OAuth callback from Meta's login dialog. Always ends with a redirect back to Settings. */
   .get("/callback", async (c) => {
     const d = deps(c);
     const session = requireSession(c);
@@ -96,7 +96,7 @@ export const instagramRoutes = new Hono<AppEnv>()
     const result = await refreshIfNeeded(d, account, true);
     const messages = {
       refreshed: "Access token refreshed.",
-      "not-needed": "The token was issued less than 24 hours ago, or needs reconnecting; nothing to refresh.",
+      "not-needed": "Nothing to refresh: the token does not expire, was issued less than 24 hours ago, or needs reconnecting.",
       failed: "Refreshing failed. See the error on the Instagram card.",
     };
     return c.json({ result, message: messages[result], status: toStatusDto(await getActiveAccount(d.db)) });

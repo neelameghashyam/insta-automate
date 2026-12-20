@@ -20,7 +20,7 @@ State lives in:
 apps/web (React)  ──fetch /api──▶  Worker ──▶ Neon
       │                              │  └────▶ R2 binding (HEAD/DELETE/multipart complete)
       └── presigned PUT ──────────▶  R2 (S3 API)          Instagram ──GET video_url──▶ R2 custom domain
-Cron ──▶ Worker.scheduled ──▶ KV gate ──(work due)──▶ Neon + graph.instagram.com
+Cron ──▶ Worker.scheduled ──▶ KV gate ──(work due)──▶ Neon + graph.facebook.com
 ```
 
 `packages/shared` holds everything both sides must agree on: Zod request schemas, DTO types, post statuses and the state machine, and DST-safe timezone and schedule generation. The browser preview and the server's saved schedule are computed by the same code.

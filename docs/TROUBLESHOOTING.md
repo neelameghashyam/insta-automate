@@ -27,8 +27,9 @@ Start with **Settings**: the Integrations tests, the Instagram card and **Schedu
 
 | Symptom                                                 | Fix                                                                                                                                                              |
 | ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Invalid redirect_uri" on instagram.com                 | The redirect URI in Meta must be **exactly** `APP_ORIGIN/api/instagram/callback`.                                                                                |
-| "Invalid platform app" / wrong app                      | `IG_APP_ID` is the **Facebook** App ID. Use the **Instagram** app ID from _API setup with Instagram login_.                                                      |
+| "Invalid redirect_uri" / "URL blocked" on facebook.com | The redirect URI in Meta must be **exactly** `APP_ORIGIN/api/instagram/callback`.                                                                                |
+| "Invalid app ID" / "configuration not found"            | `IG_APP_ID` must be the Meta App ID and `IG_LOGIN_CONFIG_ID` the ID of a configuration created in that same app.                                                 |
+| "No Instagram account was shared with this app"         | On the login screen, select your Instagram account as an asset, then **Reconnect**. The configuration must include Instagram accounts.                           |
 | "Insufficient developer role" / can't authorize         | Your Instagram account isn't an accepted **Instagram Tester** on the app ([INSTAGRAM_SETUP §3](INSTAGRAM_SETUP.md#3-add-yourself-as-a-tester-development-mode)). |
 | Connected, but the account type is "personal"           | Switch the Instagram account to Business or Creator, then **Reconnect**.                                                                                         |
 | "The connection attempt didn't match this session"      | You started the connection in another tab or browser, or the attempt took over 10 minutes. Click Connect again.                                                  |
