@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import type { DashboardSummaryDto } from "@reels/shared";
 import { api, errorMessage } from "@/lib/api";
 import { qk } from "@/lib/queryClient";
-import { formatDateTime, relativeTime, zoneAbbr } from "@/lib/datetime";
+import { browserTimeZone, formatDateTime, humanizeTimes, relativeTime, zoneAbbr } from "@/lib/datetime";
 import { cn } from "@/lib/utils";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { ErrorState, PageHeader, StatCard, VideoThumb } from "@/components/common";
@@ -157,7 +157,7 @@ export function DashboardPage() {
                         ) : (
                           a.videoTitle && <span className="font-medium">{a.videoTitle}</span>
                         )}
-                        <p className={cn("text-muted-foreground", /FAIL|ERROR/.test(a.eventType) && "text-danger")}>{a.message}</p>
+                        <p className={cn("text-muted-foreground", /FAIL|ERROR/.test(a.eventType) && "text-danger")}>{humanizeTimes(a.message, browserTimeZone())}</p>
                       </div>
                       <time className="shrink-0 text-xs text-muted-foreground" dateTime={a.createdAt}>
                         {relativeTime(a.createdAt)}

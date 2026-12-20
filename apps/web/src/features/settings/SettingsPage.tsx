@@ -312,7 +312,7 @@ function DefaultsCard({ settings: s }: { settings: SettingsDto }) {
         <form onSubmit={submit} className="grid gap-4 sm:grid-cols-2" noValidate>
           <Field label="Timezone" htmlFor="s-tz" error={err.defaultTimezone?.message} className="sm:col-span-2">
             <NativeSelect id="s-tz" {...form.register("defaultTimezone")}>
-              {allTimeZones().map((z) => (
+              {allTimeZones(s.defaultTimezone).map((z) => (
                 <option key={z}>{z}</option>
               ))}
             </NativeSelect>

@@ -174,12 +174,13 @@ export function QueuePage() {
                 {list.map((p) => (
                   <li key={p.id} className="flex items-center gap-3 px-3 py-2.5" data-testid="queue-row">
                     <Checkbox aria-label={`Select ${p.videoTitle}`} checked={sel.isSelected(p.id)} onCheckedChange={() => sel.toggle(p.id)} />
-                    <div className="w-20 shrink-0 text-sm tabular-nums">
+                    <div className="w-16 shrink-0 text-sm tabular-nums sm:w-20">
                       {formatTime(p.scheduledAtUtc, p.timezone)}
                       <span className="block text-[11px] text-muted-foreground">{zoneAbbr(p.timezone, new Date(p.scheduledAtUtc))}</span>
                     </div>
-                    <VideoThumb src={p.thumbnailUrl} className="h-11 w-6 shrink-0" />
-                    <button className="min-w-0 flex-1 text-left" onClick={() => setOpen(p.id)}>
+                    <VideoThumb src={p.thumbnailUrl} className="hidden h-11 w-6 shrink-0 sm:block" />
+                    <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+                      <button className="min-w-0 text-left sm:flex-1" onClick={() => setOpen(p.id)}>
                       <span className="block truncate text-sm font-medium hover:underline">{p.videoTitle}</span>
                       <span className="block truncate text-xs text-muted-foreground">
                         {p.status === "FAILED" ? (
@@ -192,8 +193,9 @@ export function QueuePage() {
                           relativeTime(p.scheduledAtUtc)
                         )}
                       </span>
-                    </button>
-                    <StatusBadge status={p.status} />
+                      </button>
+                      <StatusBadge status={p.status} className="self-start sm:self-auto" />
+                    </div>
                     <PostActionsMenu post={p} run={run} />
                   </li>
                 ))}

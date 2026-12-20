@@ -8,14 +8,47 @@ export function browserTimeZone(): string {
   }
 }
 
+/** Old IANA names that Chromium's ICU still lists in place of the current ones. */
+const LEGACY_ZONES: Record<string, string> = {
+  "Asia/Calcutta": "Asia/Kolkata",
+  "Asia/Katmandu": "Asia/Kathmandu",
+  "Asia/Saigon": "Asia/Ho_Chi_Minh",
+  "Asia/Rangoon": "Asia/Yangon",
+  "Europe/Kiev": "Europe/Kyiv",
+  "Atlantic/Faeroe": "Atlantic/Faroe",
+  "America/Godthab": "America/Nuuk",
+  "Pacific/Truk": "Pacific/Chuuk",
+  "Pacific/Ponape": "Pacific/Pohnpei",
+  "Pacific/Enderbury": "Pacific/Kanton",
+};
+
 let zones: string[] | null = null;
-export function allTimeZones(): string[] {
+/**
+ * Time zones for pickers, using current names (Asia/Kolkata, not Asia/Calcutta). Pass the selected
+ * value so it is always present: a select whose value has no matching option shows up blank.
+ */
+export function allTimeZones(selected?: string): string[] {
   if (!zones) {
     const sup = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf;
-    zones = sup ? sup("timeZone") : [DEFAULT_TIMEZONE, "UTC", "Europe/London", "America/New_York"];
-    if (!zones.includes("UTC")) zones = ["UTC", ...zones];
+    const raw = sup ? sup("timeZone") : ["Europe/London", "America/New_York"];
+    zones = [...new Set(["UTC", DEFAULT_TIMEZONE, browserTimeZone(), ...raw].map((z) => LEGACY_ZONES[z] ?? z))].sort((a, b) =>
+      a === "UTC" ? -1 : b === "UTC" ? 1 : a.localeCompare(b),
+    );
   }
-  return zones;
+  return selected && !zones.includes(selected) ? [selected, ...zones] : zones;
+}
+
+const ISO_INSTANT = /(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?Z)(?: \(([A-Za-z_]+(?:\/[A-Za-z0-9_+-]+)+)\))?/g;
+/** Turn raw timestamps in log messages ("2027-03-28T21:30:00.000Z (Asia/Kolkata)") into readable local times. */
+export function humanizeTimes(text: string, fallbackTz: string): string {
+  return text.replace(ISO_INSTANT, (_m, iso: string, tz: string | undefined) => {
+    const zone = tz ?? fallbackTz;
+    try {
+      return `${formatDateTime(iso, zone)} ${zoneAbbr(zone, new Date(iso))}`;
+    } catch {
+      return iso;
+    }
+  });
 }
 
 const cache = new Map<string, Intl.DateTimeFormat>();

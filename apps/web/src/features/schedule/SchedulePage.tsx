@@ -303,7 +303,7 @@ function RuleStep({
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Timezone" htmlFor="tz">
             <NativeSelect id="tz" value={rule.timezone} onChange={(e) => set("timezone", e.target.value)}>
-              {allTimeZones().map((z) => (
+              {allTimeZones(rule.timezone).map((z) => (
                 <option key={z} value={z}>
                   {z}
                 </option>

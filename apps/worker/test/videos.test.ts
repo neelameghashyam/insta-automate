@@ -92,6 +92,12 @@ describe("upload completion", () => {
 });
 
 describe("video library", () => {
+  it("sorts file names by their number, not alphabetically", async () => {
+    for (const f of ["Reel_100_Vidula.mp4", "Reel_10_Arjuna.mp4", "Reel_2_Karna.mp4", "Reel_9_Karna.mp4", "intro.mp4"]) await uploadVideo(h, f);
+    const asc = await json(await h.call("GET", "/api/videos?sort=filename&order=asc"));
+    expect(asc.items.map((v: { filename: string }) => v.filename)).toEqual(["intro.mp4", "Reel_2_Karna.mp4", "Reel_9_Karna.mp4", "Reel_10_Arjuna.mp4", "Reel_100_Vidula.mp4"]);
+  });
+
   it("lists, searches and sorts", async () => {
     await uploadVideo(h, "beta.mp4");
     h.clock.now = new Date(h.clock.now.getTime() + 1000);
