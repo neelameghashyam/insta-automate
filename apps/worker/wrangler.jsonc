@@ -30,7 +30,7 @@
     "R2_BUCKET_NAME": "reels",
     "IG_GRAPH_VERSION": "v27.0",
     // Meta app → Instagram use case → API setup with Unified Login → your configuration's ID (not a secret).
-    "IG_LOGIN_CONFIG_ID": "",
+    "IG_LOGIN_CONFIG_ID": "2230135371045366",
     "MAX_UPLOAD_BYTES": "314572800",
     "TICK_BUDGET_MS": "25000",
     "ENVIRONMENT": "production"
