@@ -214,7 +214,7 @@ function RescheduleDialog({ post, onClose, onSubmit }: { post: PostDto | null; o
             </Field>
             <Field label="Timezone" htmlFor="rs-tz" className="sm:col-span-2">
               <NativeSelect id="rs-tz" value={v.timezone} onChange={(e) => setV({ ...v, timezone: e.target.value })}>
-                {allTimeZones().map((z) => (
+                {allTimeZones(v.timezone).map((z) => (
                   <option key={z}>{z}</option>
                 ))}
               </NativeSelect>

@@ -4,7 +4,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { ErrorState, Spinner, VideoThumb } from "@/components/common";
 import { ExternalLink, TriangleAlert } from "@/components/icons";
 import { errorMessage } from "@/lib/api";
-import { formatDateTime, relativeTime, zoneAbbr } from "@/lib/datetime";
+import { formatDateTime, humanizeTimes, relativeTime, zoneAbbr } from "@/lib/datetime";
 import { PostActionButtons, type MenuAction } from "./PostActions";
 import { usePost } from "./usePosts";
 
@@ -86,7 +86,7 @@ export function PostDetailsSheet({ postId, onClose, run }: { postId: string | nu
                 <ol className="space-y-2 border-l pl-4" aria-label="Activity log">
                   {p.logs.map((l) => (
                     <li key={l.id} className="text-sm">
-                      <p>{l.message}</p>
+                      <p>{humanizeTimes(l.message, p.timezone)}</p>
                       <p className="text-xs text-muted-foreground">
                         {formatDateTime(l.createdAt, p.timezone)} · {l.actor === "scheduler" ? "Automatic" : "You"}
                       </p>

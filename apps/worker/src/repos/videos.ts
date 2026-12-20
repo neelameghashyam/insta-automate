@@ -88,7 +88,7 @@ export async function listVideos(q: Queryable, query: VideoListQuery): Promise<{
   const dir = query.order === "asc" ? "ASC" : "DESC";
   const orderBy =
     query.sort === "filename"
-      ? `lower(v.filename) ${dir}, v.created_at ${dir}`
+      ? `lower(substring(v.filename from '^[^0-9]*')) ${dir}, NULLIF(substring(v.filename from '[0-9]+'), '')::numeric ${dir} NULLS FIRST, lower(v.filename) ${dir}, v.created_at ${dir}`
       : query.sort === "status"
         ? `COALESCE(p.status, v.upload_status) ${dir}, v.created_at DESC`
         : `v.created_at ${dir}, lower(v.filename) ASC`;
